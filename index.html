@@ -1,0 +1,1347 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nefron 3D — Sistem Ekskresi Ginjal</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Oxanium:wght@400;600;700;800&family=Barlow:ital,wght@0,300;0,400;0,600;1,400&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;background:#030910;color:#c2d6f2;font-family:'Barlow',sans-serif}
+body{display:flex;flex-direction:column}
+
+/* ══ HEADER ════════════════════════════════════════════════════ */
+#hdr{
+  flex-shrink:0;z-index:30;
+  background:linear-gradient(90deg,rgba(2,5,18,0.99) 0%,rgba(4,10,30,0.99) 60%,rgba(2,5,18,0.99) 100%);
+  border-bottom:1px solid rgba(70,152,255,0.18);
+  padding:9px 22px;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  box-shadow:0 2px 18px rgba(0,0,0,0.55);
+}
+.hdr-accent{
+  width:3px;height:36px;border-radius:2px;flex-shrink:0;
+  background:linear-gradient(180deg,#4a98ff 0%,#1a4fff 100%);
+  box-shadow:0 0 10px rgba(74,152,255,0.55);
+  margin-right:4px;
+}
+.hdr-l{display:flex;align-items:center;gap:8px}
+.hdr-titles{display:flex;flex-direction:column;gap:2px}
+.hdr-l h1{
+  font-family:'Oxanium',sans-serif;font-weight:800;
+  font-size:16px;color:#e0eeff;letter-spacing:0.04em;line-height:1.2;
+}
+.hdr-sub-row{
+  display:flex;align-items:center;gap:0;flex-wrap:wrap;
+}
+.hdr-sub-row span{
+  font-family:'Barlow Condensed',sans-serif;font-weight:600;
+  font-size:12px;letter-spacing:0.08em;
+  color:rgba(100,155,235,0.55);
+  white-space:nowrap;
+}
+.hdr-sub-row .sep{color:rgba(100,155,235,0.28);margin:0 6px}
+.hdr-sub-row .hl{color:rgba(240,195,80,0.88);font-weight:700}
+.hdr-r{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.badge{
+  font-family:'Oxanium',sans-serif;font-size:11px;font-weight:700;
+  padding:4px 12px;border-radius:20px;white-space:nowrap;
+  background:linear-gradient(90deg,rgba(70,152,255,0.12),rgba(26,79,255,0.10));
+  border:1px solid rgba(70,152,255,0.38);
+  color:#4a98ff;letter-spacing:0.08em;
+  box-shadow:0 0 8px rgba(74,152,255,0.12);
+}
+.badge-bio{
+  font-family:'Barlow Condensed',sans-serif;font-size:11px;font-weight:700;
+  padding:4px 12px;border-radius:20px;white-space:nowrap;
+  background:rgba(40,184,80,0.09);
+  border:1px solid rgba(40,184,80,0.30);
+  color:#55cc80;letter-spacing:0.08em;
+}
+
+/* ══ TAB NAVIGATION ════════════════════════════════════════════ */
+#tabnav{
+  flex-shrink:0;z-index:25;
+  background:rgba(2,5,15,0.98);
+  border-bottom:1px solid rgba(55,115,210,0.12);
+  display:flex;align-items:center;padding:0 18px;gap:2px;
+}
+.tab{
+  font-family:'Barlow Condensed',sans-serif;font-weight:700;
+  font-size:12.5px;letter-spacing:0.10em;text-transform:uppercase;
+  color:rgba(90,150,230,0.48);
+  padding:8px 18px;border-bottom:2px solid transparent;cursor:pointer;
+  transition:color .15s,border-color .15s;white-space:nowrap;
+}
+.tab:hover{color:rgba(150,200,255,0.80)}
+.tab.active{color:#4a98ff;border-bottom-color:#4a98ff}
+
+/* ══ BODY ═══════════════════════════════════════════════════════ */
+#body{display:flex;flex:1;min-height:0}
+
+/* Page containers */
+.page{display:none;width:100%;height:100%}
+.page.active{display:flex}
+
+/* ══ PANELS ═════════════════════════════════════════════════════ */
+#left,#right{
+  flex-shrink:0;overflow-y:auto;overflow-x:hidden;
+  background:rgba(3,8,21,0.97);
+}
+#left{width:242px;border-right:1px solid rgba(55,115,210,0.13)}
+#right{width:272px;border-left:1px solid rgba(55,115,210,0.13)}
+#left::-webkit-scrollbar,#right::-webkit-scrollbar{width:3px}
+#left::-webkit-scrollbar-thumb,#right::-webkit-scrollbar-thumb{background:rgba(70,152,255,0.18);border-radius:2px}
+
+.sec{padding:13px 14px 11px;border-bottom:1px solid rgba(45,95,195,0.08)}
+.sec-ttl{
+  font-family:'Barlow Condensed',sans-serif;font-weight:700;
+  font-size:12px;letter-spacing:0.18em;color:rgba(90,150,230,0.45);
+  text-transform:uppercase;margin-bottom:10px;
+  display:flex;align-items:center;gap:6px;
+}
+.sec-ttl::before{content:'';display:block;width:3px;height:3px;border-radius:50%;background:rgba(70,152,255,0.45);flex-shrink:0}
+
+/* Part list */
+.pi{
+  display:flex;align-items:center;gap:10px;padding:7px 9px;
+  border-radius:6px;cursor:pointer;margin-bottom:2px;
+  border:1px solid transparent;transition:background .12s,border-color .12s,transform .1s;
+}
+.pi:hover{background:rgba(70,152,255,0.07);transform:translateX(1px)}
+.pi.active{background:rgba(70,152,255,0.12);border-color:rgba(70,152,255,0.28)}
+.pi-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;box-shadow:0 0 7px currentColor}
+.pi-name{font-family:'Oxanium',sans-serif;font-weight:700;font-size:13px;color:rgba(218,235,255,0.93);line-height:1.25}
+.pi-sub{font-family:'Barlow Condensed',sans-serif;font-size:11.5px;color:rgba(90,150,230,0.50);letter-spacing:0.04em}
+
+/* Buttons */
+.btn-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:7px}
+.cb{
+  padding:8px 5px;font-family:'Barlow Condensed',sans-serif;font-weight:700;
+  font-size:12px;letter-spacing:0.05em;
+  border:1px solid rgba(65,115,205,0.25);background:rgba(8,18,48,0.45);
+  color:rgba(165,205,252,0.72);border-radius:5px;cursor:pointer;
+  transition:all .12s;text-align:center;
+}
+.cb:hover{background:rgba(32,65,145,0.55);border-color:rgba(70,152,255,0.50);color:#c8e0ff}
+.cb.on{background:rgba(70,152,255,0.15);border-color:rgba(70,152,255,0.50);color:#4a98ff}
+.hint{font-family:'Barlow',sans-serif;font-size:11.5px;color:rgba(90,150,230,0.40);line-height:1.80;margin-top:5px}
+
+/* Steps */
+.step{
+  display:flex;gap:10px;align-items:flex-start;padding:8px 9px;
+  border-radius:5px;cursor:pointer;margin-bottom:3px;
+  border-left:2px solid transparent;transition:background .12s,border-color .12s;
+}
+.step:hover{background:rgba(70,152,255,0.05)}
+.step.active{background:rgba(70,152,255,0.09);border-left-color:#4a98ff}
+.step-n{font-family:'Oxanium',sans-serif;font-weight:700;font-size:12px;color:#4a98ff;flex-shrink:0;padding-top:1px;min-width:16px}
+.step-t{font-family:'Barlow',sans-serif;font-size:12px;color:rgba(175,208,248,0.78);line-height:1.60}
+.step.active .step-t{color:rgba(215,238,255,0.96)}
+
+/* Canvas */
+#wrap{position:relative;flex:1;min-width:0}
+#wrap canvas{display:block;width:100%!important;height:100%!important;cursor:grab}
+.zone-lbl{
+  position:absolute;right:14px;pointer-events:none;
+  font-family:'Barlow Condensed',sans-serif;font-weight:700;
+  font-size:11px;letter-spacing:0.22em;text-transform:uppercase;
+  color:rgba(70,152,255,0.26);
+}
+.zone-line{
+  position:absolute;right:0;left:0;height:1px;pointer-events:none;
+  background:linear-gradient(90deg,transparent 0%,rgba(70,152,255,0.10) 20%,rgba(70,152,255,0.10) 80%,transparent 100%);
+}
+
+/* Right info */
+#info-bar{height:3px;background:#4a98ff;transition:background .3s;flex-shrink:0;box-shadow:0 0 8px currentColor}
+#info-hdr{padding:14px 16px 10px;border-bottom:1px solid rgba(45,95,195,0.09);background:rgba(4,10,28,0.5)}
+#info-name{font-family:'Oxanium',sans-serif;font-weight:800;font-size:17px;color:#e8f3ff;line-height:1.2}
+#info-latin{font-family:'Barlow',sans-serif;font-style:italic;font-size:12px;color:rgba(90,150,230,0.48);margin-top:3px}
+#info-desc{
+  padding:12px 16px;border-bottom:1px solid rgba(45,95,195,0.09);
+  font-family:'Barlow',sans-serif;font-size:12.5px;line-height:1.78;
+  color:rgba(190,215,252,0.82);font-weight:400;
+}
+#info-kv{padding:11px 16px;border-bottom:1px solid rgba(45,95,195,0.09)}
+.kv{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;gap:8px}
+.k{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:12.5px;color:rgba(90,150,230,0.50);letter-spacing:0.06em;flex-shrink:0}
+.v{font-family:'Barlow',sans-serif;font-size:12.5px;color:rgba(205,228,255,0.88);text-align:right;line-height:1.4}
+#info-proc{padding:10px 16px 14px}
+.proc-ttl{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:11.5px;letter-spacing:0.20em;color:rgba(90,150,230,0.42);margin-bottom:8px;text-transform:uppercase}
+.pb{display:inline-flex;align-items:center;gap:5px;padding:4px 11px;border-radius:20px;
+  font-size:11.5px;font-family:'Barlow Condensed',sans-serif;font-weight:700;
+  letter-spacing:0.06em;margin:2px 3px 2px 0}
+.pb-f{background:rgba(255,50,50,0.12);color:#ff9090;border:1px solid rgba(255,50,50,0.28)}
+.pb-r{background:rgba(255,140,0,0.12);color:#ffc070;border:1px solid rgba(255,140,0,0.28)}
+.pb-s{background:rgba(192,80,224,0.12);color:#e0a0f8;border:1px solid rgba(192,80,224,0.28)}
+.pb-o{background:rgba(32,192,255,0.12);color:#80ddff;border:1px solid rgba(32,192,255,0.28)}
+.pb-h{background:rgba(40,184,80,0.12);color:#88dda0;border:1px solid rgba(40,184,80,0.28)}
+
+/* ══ SOAL PAGE ══════════════════════════════════════════════════ */
+#page-soal{
+  flex-direction:column;overflow-y:auto;
+  background:radial-gradient(ellipse at 20% 0%,rgba(10,25,70,0.70) 0%,transparent 60%),
+             radial-gradient(ellipse at 80% 100%,rgba(5,15,45,0.50) 0%,transparent 60%),
+             #030810;
+}
+#page-soal::-webkit-scrollbar{width:4px}
+#page-soal::-webkit-scrollbar-thumb{background:rgba(70,152,255,0.20);border-radius:2px}
+
+.soal-header{
+  padding:28px 36px 18px;border-bottom:1px solid rgba(70,152,255,0.10);
+  background:rgba(4,10,28,0.55);flex-shrink:0;
+}
+.soal-header h2{
+  font-family:'Oxanium',sans-serif;font-weight:800;font-size:22px;
+  color:#e0eeff;letter-spacing:0.04em;margin-bottom:6px;
+}
+.soal-header p{
+  font-family:'Barlow',sans-serif;font-size:13px;color:rgba(100,160,235,0.60);line-height:1.6;
+}
+.soal-meta{
+  display:flex;gap:16px;margin-top:12px;flex-wrap:wrap;
+}
+.soal-meta-item{
+  display:flex;align-items:center;gap:6px;
+  font-family:'Barlow Condensed',sans-serif;font-size:12px;font-weight:700;
+  letter-spacing:0.08em;color:rgba(90,150,230,0.55);
+}
+.soal-meta-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+
+.soal-body{padding:22px 36px 36px;max-width:960px;margin:0 auto;width:100%}
+
+.soal-card{
+  background:rgba(5,12,32,0.75);border:1px solid rgba(55,115,210,0.14);
+  border-radius:10px;padding:20px 22px;margin-bottom:14px;
+  transition:border-color .15s,box-shadow .15s;
+  backdrop-filter:blur(4px);
+}
+.soal-card:hover{border-color:rgba(70,152,255,0.24);box-shadow:0 2px 18px rgba(0,0,0,0.30)}
+.soal-card.answered-correct{border-color:rgba(40,184,80,0.35);background:rgba(4,20,10,0.75)}
+.soal-card.answered-wrong{border-color:rgba(255,70,70,0.30);background:rgba(28,5,5,0.75)}
+
+.soal-num{
+  font-family:'Oxanium',sans-serif;font-weight:800;font-size:11px;
+  letter-spacing:0.18em;text-transform:uppercase;
+  color:#4a98ff;margin-bottom:8px;display:flex;align-items:center;gap:8px;
+}
+.soal-tag{
+  font-size:10px;padding:2px 8px;border-radius:10px;font-weight:700;
+  letter-spacing:0.10em;background:rgba(70,152,255,0.10);
+  border:1px solid rgba(70,152,255,0.20);color:rgba(100,160,235,0.70);
+}
+.soal-q{
+  font-family:'Barlow',sans-serif;font-size:13.5px;font-weight:400;
+  color:rgba(210,230,255,0.92);line-height:1.72;margin-bottom:14px;
+}
+.soal-q strong{color:#c8e2ff;font-weight:600}
+
+.opts{display:flex;flex-direction:column;gap:7px}
+.opt{
+  display:flex;align-items:flex-start;gap:10px;padding:9px 12px;
+  border-radius:6px;cursor:pointer;
+  border:1px solid rgba(55,115,210,0.18);background:rgba(8,18,48,0.35);
+  font-family:'Barlow',sans-serif;font-size:13px;color:rgba(180,210,250,0.82);
+  transition:all .12s;line-height:1.52;
+}
+.opt:hover:not(.disabled){background:rgba(30,60,140,0.40);border-color:rgba(70,152,255,0.35);color:#c8e0ff}
+.opt.disabled{cursor:default;pointer-events:none}
+.opt.correct{background:rgba(30,130,60,0.25);border-color:rgba(40,184,80,0.50);color:#a0e8b0}
+.opt.wrong{background:rgba(130,30,30,0.25);border-color:rgba(255,70,70,0.45);color:#f0a0a0}
+.opt-ltr{
+  font-family:'Oxanium',sans-serif;font-weight:800;font-size:11px;
+  min-width:20px;height:20px;border-radius:4px;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+  background:rgba(70,152,255,0.12);border:1px solid rgba(70,152,255,0.25);
+  color:#4a98ff;margin-top:1px;
+}
+.opt.correct .opt-ltr{background:rgba(40,184,80,0.20);border-color:rgba(40,184,80,0.50);color:#55cc80}
+.opt.wrong .opt-ltr{background:rgba(255,70,70,0.15);border-color:rgba(255,70,70,0.45);color:#ff8080}
+
+.soal-feedback{
+  margin-top:12px;padding:10px 13px;border-radius:6px;
+  font-family:'Barlow',sans-serif;font-size:12.5px;line-height:1.70;
+  display:none;
+}
+.soal-feedback.show{display:block}
+.soal-feedback.ok{background:rgba(30,130,60,0.18);border:1px solid rgba(40,184,80,0.25);color:#90d8a8}
+.soal-feedback.no{background:rgba(130,30,30,0.18);border:1px solid rgba(255,70,70,0.22);color:#e8a0a0}
+
+.soal-score-bar{
+  background:rgba(5,12,32,0.75);border:1px solid rgba(55,115,210,0.14);
+  border-radius:10px;padding:20px 22px;margin-bottom:22px;
+  display:flex;align-items:center;gap:16px;flex-wrap:wrap;
+}
+.score-val{
+  font-family:'Oxanium',sans-serif;font-weight:800;font-size:28px;color:#4a98ff;
+  line-height:1;
+}
+.score-lbl{font-family:'Barlow Condensed',sans-serif;font-size:12px;font-weight:700;
+  letter-spacing:0.12em;color:rgba(90,150,230,0.55);margin-top:3px}
+.score-div{width:1px;height:36px;background:rgba(70,152,255,0.15);margin:0 4px}
+.score-info{font-family:'Barlow',sans-serif;font-size:12.5px;color:rgba(160,200,248,0.70);line-height:1.65}
+
+/* ══ REFERENSI PAGE ═════════════════════════════════════════════ */
+#page-ref{
+  flex-direction:column;overflow-y:auto;
+  background:radial-gradient(ellipse at 60% 10%,rgba(8,22,60,0.65) 0%,transparent 55%),#030810;
+}
+#page-ref::-webkit-scrollbar{width:4px}
+#page-ref::-webkit-scrollbar-thumb{background:rgba(70,152,255,0.20);border-radius:2px}
+
+.ref-header{
+  padding:28px 36px 18px;border-bottom:1px solid rgba(70,152,255,0.10);
+  background:rgba(4,10,28,0.55);flex-shrink:0;
+}
+.ref-header h2{
+  font-family:'Oxanium',sans-serif;font-weight:800;font-size:22px;
+  color:#e0eeff;letter-spacing:0.04em;margin-bottom:6px;
+}
+.ref-header p{font-family:'Barlow',sans-serif;font-size:13px;color:rgba(100,160,235,0.58);line-height:1.6}
+
+.ref-body{padding:22px 36px 40px;max-width:900px;margin:0 auto;width:100%}
+
+.ref-card{
+  display:flex;gap:18px;
+  background:rgba(5,12,32,0.72);border:1px solid rgba(55,115,210,0.14);
+  border-radius:10px;padding:20px 22px;margin-bottom:14px;
+  transition:border-color .15s,box-shadow .15s;
+  align-items:flex-start;
+}
+.ref-card:hover{border-color:rgba(70,152,255,0.22);box-shadow:0 2px 14px rgba(0,0,0,0.28)}
+.ref-num-badge{
+  font-family:'Oxanium',sans-serif;font-weight:800;font-size:18px;
+  color:#4a98ff;min-width:38px;text-align:center;
+  padding-top:2px;flex-shrink:0;
+  line-height:1;
+}
+.ref-content{flex:1;min-width:0}
+.ref-title{
+  font-family:'Oxanium',sans-serif;font-weight:700;font-size:14.5px;
+  color:#d8ecff;line-height:1.35;margin-bottom:5px;
+}
+.ref-meta{
+  font-family:'Barlow',sans-serif;font-size:12.5px;
+  color:rgba(130,180,240,0.70);line-height:1.68;margin-bottom:8px;
+}
+.ref-meta em{color:rgba(100,160,230,0.52)}
+.ref-tags{display:flex;gap:6px;flex-wrap:wrap}
+.ref-tag{
+  font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:11px;
+  letter-spacing:0.08em;padding:3px 9px;border-radius:12px;
+}
+.rt-a{background:rgba(255,80,80,0.10);border:1px solid rgba(255,80,80,0.22);color:#ff9090}
+.rt-b{background:rgba(70,152,255,0.10);border:1px solid rgba(70,152,255,0.22);color:#70b8ff}
+.rt-c{background:rgba(192,80,224,0.10);border:1px solid rgba(192,80,224,0.22);color:#d898f8}
+.rt-d{background:rgba(40,184,80,0.10);border:1px solid rgba(40,184,80,0.22);color:#72d898}
+
+/* Tooltip */
+#tip{
+  position:fixed;pointer-events:none;z-index:500;display:none;
+  background:rgba(3,8,24,0.97);border:1px solid rgba(70,152,255,0.38);
+  border-radius:6px;padding:7px 14px;
+  font-family:'Oxanium',sans-serif;font-weight:700;font-size:13.5px;
+  color:#c8e2ff;white-space:nowrap;
+  box-shadow:0 4px 20px rgba(0,0,0,0.50);
+}
+
+/* Loading */
+#ld{
+  position:fixed;inset:0;background:#030910;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  z-index:999;transition:opacity .7s;
+}
+#ld h2{font-family:'Oxanium',sans-serif;font-weight:800;font-size:20px;color:#4a98ff;letter-spacing:0.06em;margin-bottom:24px}
+.lb-bg{width:240px;height:2px;background:rgba(70,152,255,0.10);border-radius:1px;overflow:hidden}
+.lb{height:100%;background:linear-gradient(90deg,#1a4fff,#4a98ff);width:0%;border-radius:1px;transition:width .22s}
+#ld-msg{font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:12px;color:rgba(70,140,220,0.38);margin-top:12px;letter-spacing:0.10em}
+.ld-logo{font-family:'Oxanium',sans-serif;font-weight:400;font-size:11px;letter-spacing:0.24em;color:rgba(70,152,255,0.22);margin-top:22px}
+</style>
+</head>
+<body>
+
+<div id="ld">
+  <h2>Membangun Model Nefron 3D</h2>
+  <div class="lb-bg"><div class="lb" id="lb"></div></div>
+  <p id="ld-msg">Menginisialisasi Three.js r128...</p>
+  <p class="ld-logo">BIOLOGI SMA · SISTEM EKSKRESI</p>
+</div>
+<div id="tip"></div>
+
+<!-- ══ STICKY HEADER ════════════════════════════════════════════ -->
+<div id="hdr">
+  <div class="hdr-l">
+    <div class="hdr-accent"></div>
+    <div class="hdr-titles">
+      <h1>Nefron — Unit Fungsional Ginjal</h1>
+      <div class="hdr-sub-row">
+        <span>Sistem Ekskresi · Proses Pembentukan Urin</span>
+        <span class="sep">|</span>
+        <span class="hl">Biologi SMA Kelas XI Fase F</span>
+        <span class="sep">|</span>
+        <span>Dibuat Oleh&nbsp;:&nbsp;<span class="hl">Ahmad Subarkah, S.Si.</span>&nbsp;@2026</span>
+      </div>
+    </div>
+  </div>
+  <div class="hdr-r">
+    <span class="badge-bio">BIOLOGI XI</span>
+    <span class="badge">3D INTERAKTIF</span>
+  </div>
+</div>
+
+<!-- ══ TAB NAVIGATION ════════════════════════════════════════════ -->
+<div id="tabnav">
+  <div class="tab active" onclick="showPage('3d',this)">⬡ Visualisasi 3D</div>
+  <div class="tab" onclick="showPage('soal',this)">✎ Latihan Soal</div>
+  <div class="tab" onclick="showPage('ref',this)">📚 Referensi Ilmiah</div>
+</div>
+
+<div id="body">
+
+  <!-- ══ PAGE: 3D VISUALISASI ════════════════════════════════════ -->
+  <div id="page-3d" class="page active">
+
+    <!-- ── LEFT ──────────────────────────────────────────────── -->
+    <div id="left">
+      <div class="sec">
+        <div class="sec-ttl">Bagian Nefron</div>
+        <div class="pi" id="pi-afferent" onclick="sel('afferent')">
+          <div class="pi-dot" style="color:#ff4444;background:#ff4444"></div>
+          <div><div class="pi-name">Arteriola Aferen</div><div class="pi-sub">Pembuluh darah masuk</div></div>
+        </div>
+        <div class="pi" id="pi-glom" onclick="sel('glom')">
+          <div class="pi-dot" style="color:#ff1111;background:#ff1111"></div>
+          <div><div class="pi-name">Glomerulus</div><div class="pi-sub">Bundel kapiler filtrasi</div></div>
+        </div>
+        <div class="pi" id="pi-bowman" onclick="sel('bowman')">
+          <div class="pi-dot" style="color:#00e0ff;background:#00e0ff"></div>
+          <div><div class="pi-name">Kapsul Bowman</div><div class="pi-sub">Ruang penampung filtrat</div></div>
+        </div>
+        <div class="pi" id="pi-prox" onclick="sel('prox')">
+          <div class="pi-dot" style="color:#ff8800;background:#ff8800"></div>
+          <div><div class="pi-name">Tubulus Proksimal</div><div class="pi-sub">Reabsorpsi utama ~65%</div></div>
+        </div>
+        <div class="pi" id="pi-henle" onclick="sel('henle')">
+          <div class="pi-dot" style="color:#18bfff;background:#18bfff"></div>
+          <div><div class="pi-name">Lengkung Henle</div><div class="pi-sub">Gradien osmotik meduler</div></div>
+        </div>
+        <div class="pi" id="pi-distal" onclick="sel('distal')">
+          <div class="pi-dot" style="color:#c048e0;background:#c048e0"></div>
+          <div><div class="pi-name">Tubulus Distal</div><div class="pi-sub">Regulasi Na⁺/K⁺/H⁺</div></div>
+        </div>
+        <div class="pi" id="pi-collect" onclick="sel('collect')">
+          <div class="pi-dot" style="color:#22b045;background:#22b045"></div>
+          <div><div class="pi-name">Duktus Kolektivus</div><div class="pi-sub">Pemekatan akhir urin</div></div>
+        </div>
+        <div class="pi" id="pi-efferent" onclick="sel('efferent')">
+          <div class="pi-dot" style="color:#1a4fff;background:#1a4fff"></div>
+          <div><div class="pi-name">Arteriola Eferen</div><div class="pi-sub">Pembuluh darah keluar</div></div>
+        </div>
+        <div class="pi" id="pi-vasa" onclick="sel('vasa')">
+          <div class="pi-dot" style="color:#3d5cc4;background:#3d5cc4"></div>
+          <div><div class="pi-name">Vasa Recta</div><div class="pi-sub">Kapiler meduler paralel</div></div>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-ttl">Tampilan &amp; Kontrol</div>
+        <div class="btn-grid">
+          <button class="cb" onclick="setView('default')">Default</button>
+          <button class="cb" onclick="setView('front')">Depan</button>
+          <button class="cb" onclick="setView('top')">Atas</button>
+          <button class="cb" onclick="setView('side')">Samping</button>
+        </div>
+        <div class="btn-grid">
+          <button class="cb on" id="bt-rot"  onclick="togOpt('rot',this)">⟳ Rotasi</button>
+          <button class="cb on" id="bt-lbl"  onclick="togOpt('lbl',this)">Label</button>
+          <button class="cb on" id="bt-flow" onclick="togOpt('flow',this)">Aliran</button>
+          <button class="cb on" id="bt-hl"   onclick="togOpt('hl',this)">Sorot</button>
+        </div>
+        <div class="hint">
+          🖱 Drag → putar model 3D<br>
+          🔄 Scroll → zoom masuk/keluar<br>
+          👆 Klik bagian → info ilmiah lengkap
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-ttl">Tahapan Pembentukan Urin</div>
+        <div class="step" id="s1" onclick="sel('glom')">
+          <div class="step-n">①</div>
+          <div class="step-t"><strong>FILTRASI</strong> — Glomerulus menyaring plasma → 180 L filtrat/hari</div>
+        </div>
+        <div class="step" id="s2" onclick="sel('prox')">
+          <div class="step-n">②</div>
+          <div class="step-t"><strong>REABSORPSI I</strong> — T. Proksimal: 65% H₂O, 100% glukosa &amp; asam amino, Na⁺</div>
+        </div>
+        <div class="step" id="s3" onclick="sel('henle')">
+          <div class="step-n">③</div>
+          <div class="step-t"><strong>PEMEKATAN</strong> — Lengkung Henle: counter-current, gradien 300→1200 mOsm/kg</div>
+        </div>
+        <div class="step" id="s4" onclick="sel('distal')">
+          <div class="step-n">④</div>
+          <div class="step-t"><strong>REABSORPSI II</strong> — T. Distal: aldosteron Na⁺/K⁺; PTH Ca²⁺; sekresi H⁺</div>
+        </div>
+        <div class="step" id="s5" onclick="sel('collect')">
+          <div class="step-n">⑤</div>
+          <div class="step-t"><strong>PEMEKATAN AKHIR</strong> — Duktus Kolektivus: ADH → AQP-2 → urin 1200 mOsm/kg</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── CANVAS ─────────────────────────────────────────────── -->
+    <div id="wrap">
+      <canvas id="c"></canvas>
+      <div class="zone-lbl" style="top:13%">KORTEKS</div>
+      <div class="zone-line" style="top:28%"></div>
+      <div class="zone-lbl" style="top:57%">MEDULA LUAR</div>
+      <div class="zone-line" style="top:72%"></div>
+      <div class="zone-lbl" style="top:80%">MEDULA DALAM</div>
+    </div>
+
+    <!-- ── RIGHT ─────────────────────────────────────────────── -->
+    <div id="right">
+      <div id="info-bar"></div>
+      <div id="info-hdr">
+        <div id="info-name">Pilih Bagian Nefron</div>
+        <div id="info-latin">Klik model 3D atau daftar di kiri</div>
+      </div>
+      <div id="info-desc">Visualisasi 3D nefron berdasarkan Guyton &amp; Hall (14th Ed, 2021) dan Junqueira's Basic Histology (16th Ed, 2022). Pilih bagian untuk penjelasan ilmiah lengkap.</div>
+      <div id="info-kv"></div>
+      <div id="info-proc"></div>
+    </div>
+
+  </div><!-- /page-3d -->
+
+  <!-- ══ PAGE: LATIHAN SOAL ══════════════════════════════════════ -->
+  <div id="page-soal" class="page">
+    <div class="soal-header">
+      <h2>Latihan Soal — Nefron &amp; Pembentukan Urin</h2>
+      <p>Uji pemahaman Anda tentang struktur dan fungsi nefron ginjal. Pilih jawaban yang paling tepat pada setiap nomor.</p>
+      <div class="soal-meta">
+        <div class="soal-meta-item">
+          <div class="soal-meta-dot" style="background:#4a98ff"></div>
+          10 Soal Pilihan Ganda
+        </div>
+        <div class="soal-meta-item">
+          <div class="soal-meta-dot" style="background:#22b045"></div>
+          Tingkat SMA / Sederajat
+        </div>
+        <div class="soal-meta-item">
+          <div class="soal-meta-dot" style="background:#c048e0"></div>
+          Biologi Kelas XI — Sistem Ekskresi
+        </div>
+      </div>
+    </div>
+
+    <div class="soal-body">
+      <!-- SCORE BAR -->
+      <div class="soal-score-bar">
+        <div>
+          <div class="score-val" id="sc-val">0/10</div>
+          <div class="score-lbl">SKOR SEMENTARA</div>
+        </div>
+        <div class="score-div"></div>
+        <div class="score-info" id="sc-info">Belum ada jawaban. Kerjakan soal di bawah ini untuk melihat skor Anda.</div>
+      </div>
+
+      <!-- SOAL 1 -->
+      <div class="soal-card" id="sc1">
+        <div class="soal-num">SOAL 1 <span class="soal-tag">FILTRASI</span></div>
+        <div class="soal-q">Lapisan membran filtrasi glomerulus terdiri atas tiga komponen. Manakah urutan yang <strong>benar</strong> dari lumen kapiler menuju ruang Bowman?</div>
+        <div class="opts" id="opts1">
+          <div class="opt" onclick="jawab(1,'A','A')"><span class="opt-ltr">A</span> Podosit → GBM (Glomerular Basement Membrane) → Endotel berfenestra</div>
+          <div class="opt" onclick="jawab(1,'B','A')"><span class="opt-ltr">B</span> Endotel berfenestra → GBM → Podosit &amp; slit diaphragm</div>
+          <div class="opt" onclick="jawab(1,'C','A')"><span class="opt-ltr">C</span> GBM → Endotel berfenestra → Podosit</div>
+          <div class="opt" onclick="jawab(1,'D','A')"><span class="opt-ltr">D</span> Podosit → Endotel berfenestra → GBM</div>
+        </div>
+        <div class="soal-feedback" id="fb1"></div>
+      </div>
+
+      <!-- SOAL 2 -->
+      <div class="soal-card" id="sc2">
+        <div class="soal-num">SOAL 2 <span class="soal-tag">GFR</span></div>
+        <div class="soal-q">Laju Filtrasi Glomerulus (GFR) normal pada orang dewasa sehat adalah sekitar <strong>125 mL/menit</strong>, yang menghasilkan filtrat sebesar…</div>
+        <div class="opts" id="opts2">
+          <div class="opt" onclick="jawab(2,'A','C')"><span class="opt-ltr">A</span> 1,8 L/hari</div>
+          <div class="opt" onclick="jawab(2,'B','C')"><span class="opt-ltr">B</span> 18 L/hari</div>
+          <div class="opt" onclick="jawab(2,'C','C')"><span class="opt-ltr">C</span> 180 L/hari</div>
+          <div class="opt" onclick="jawab(2,'D','C')"><span class="opt-ltr">D</span> 1.800 L/hari</div>
+        </div>
+        <div class="soal-feedback" id="fb2"></div>
+      </div>
+
+      <!-- SOAL 3 -->
+      <div class="soal-card" id="sc3">
+        <div class="soal-num">SOAL 3 <span class="soal-tag">TUBULUS PROKSIMAL</span></div>
+        <div class="soal-q">Tubulus kontortus proksimal (PCT) menyerap hampir seluruh glukosa dari filtrat melalui protein transporter. Transporter manakah yang berperan pada membran apikal sel PCT?</div>
+        <div class="opts" id="opts3">
+          <div class="opt" onclick="jawab(3,'A','B')"><span class="opt-ltr">A</span> GLUT2 (kotransporter glukosa-natrium)</div>
+          <div class="opt" onclick="jawab(3,'B','B')"><span class="opt-ltr">B</span> SGLT2 (sodium-glucose co-transporter 2)</div>
+          <div class="opt" onclick="jawab(3,'C','B')"><span class="opt-ltr">C</span> AQP-1 (aquaporin-1)</div>
+          <div class="opt" onclick="jawab(3,'D','B')"><span class="opt-ltr">D</span> ENaC (epithelial sodium channel)</div>
+        </div>
+        <div class="soal-feedback" id="fb3"></div>
+      </div>
+
+      <!-- SOAL 4 -->
+      <div class="soal-card" id="sc4">
+        <div class="soal-num">SOAL 4 <span class="soal-tag">LENGKUNG HENLE</span></div>
+        <div class="soal-q">Thick Ascending Limb (TAL) Lengkung Henle memompa aktif NaCl ke interstisium melalui transporter NKCC2. Sifat TAL terhadap air adalah…</div>
+        <div class="opts" id="opts4">
+          <div class="opt" onclick="jawab(4,'A','B')"><span class="opt-ltr">A</span> Sangat permeabel terhadap air melalui AQP-1</div>
+          <div class="opt" onclick="jawab(4,'B','B')"><span class="opt-ltr">B</span> Impermeabel terhadap air — tanpa aquaporin</div>
+          <div class="opt" onclick="jawab(4,'C','B')"><span class="opt-ltr">C</span> Permeabel terhadap air melalui AQP-2 (diinduksi ADH)</div>
+          <div class="opt" onclick="jawab(4,'D','B')"><span class="opt-ltr">D</span> Semipermeabel — air dapat masuk secara osmosis pasif</div>
+        </div>
+        <div class="soal-feedback" id="fb4"></div>
+      </div>
+
+      <!-- SOAL 5 -->
+      <div class="soal-card" id="sc5">
+        <div class="soal-num">SOAL 5 <span class="soal-tag">HORMON</span></div>
+        <div class="soal-q">Hormon <strong>Aldosteron</strong> yang dihasilkan korteks adrenal bekerja pada tubulus distal dan duktus kolektivus dengan efek utama…</div>
+        <div class="opts" id="opts5">
+          <div class="opt" onclick="jawab(5,'A','A')"><span class="opt-ltr">A</span> Meningkatkan reabsorpsi Na⁺ dan ekskresi K⁺ melalui upregulasi ENaC dan ROMK</div>
+          <div class="opt" onclick="jawab(5,'B','A')"><span class="opt-ltr">B</span> Meningkatkan insersi AQP-2 ke membran apikal → retensi air</div>
+          <div class="opt" onclick="jawab(5,'C','A')"><span class="opt-ltr">C</span> Meningkatkan reabsorpsi Ca²⁺ melalui TRPV5</div>
+          <div class="opt" onclick="jawab(5,'D','A')"><span class="opt-ltr">D</span> Menginhibisi NKCC2 di TAL Lengkung Henle</div>
+        </div>
+        <div class="soal-feedback" id="fb5"></div>
+      </div>
+
+      <!-- SOAL 6 -->
+      <div class="soal-card" id="sc6">
+        <div class="soal-num">SOAL 6 <span class="soal-tag">ADH / VASOPRESIN</span></div>
+        <div class="soal-q">Hormon ADH (Antidiuretik) bekerja pada reseptor V2R di duktus kolektivus. Jalur sinyal yang diaktifkan untuk menginsersikan AQP-2 adalah…</div>
+        <div class="opts" id="opts6">
+          <div class="opt" onclick="jawab(6,'A','C')"><span class="opt-ltr">A</span> V2R → IP₃ → Ca²⁺ intraseluler → insersi AQP-2</div>
+          <div class="opt" onclick="jawab(6,'B','C')"><span class="opt-ltr">B</span> V2R → PLC → DAG → PKC → insersi AQP-2</div>
+          <div class="opt" onclick="jawab(6,'C','C')"><span class="opt-ltr">C</span> V2R → Gs → adenilil siklase → cAMP↑ → PKA → insersi AQP-2</div>
+          <div class="opt" onclick="jawab(6,'D','C')"><span class="opt-ltr">D</span> V2R → MAP kinase → transkripsi gen AQP-2 langsung</div>
+        </div>
+        <div class="soal-feedback" id="fb6"></div>
+      </div>
+
+      <!-- SOAL 7 -->
+      <div class="soal-card" id="sc7">
+        <div class="soal-num">SOAL 7 <span class="soal-tag">VASA RECTA</span></div>
+        <div class="soal-q">Fungsi utama vasa recta dalam ginjal adalah mempertahankan gradien osmotik meduler. Mekanismenya disebut…</div>
+        <div class="opts" id="opts7">
+          <div class="opt" onclick="jawab(7,'A','D')"><span class="opt-ltr">A</span> Counter-current multiplier (pengganda arus balik)</div>
+          <div class="opt" onclick="jawab(7,'B','D')"><span class="opt-ltr">B</span> Counter-current generator (pembangkit arus balik)</div>
+          <div class="opt" onclick="jawab(7,'C','D')"><span class="opt-ltr">C</span> Osmotic gradient creator (pembuat gradien osmotik)</div>
+          <div class="opt" onclick="jawab(7,'D','D')"><span class="opt-ltr">D</span> Counter-current exchanger (penukar arus balik)</div>
+        </div>
+        <div class="soal-feedback" id="fb7"></div>
+      </div>
+
+      <!-- SOAL 8 -->
+      <div class="soal-card" id="sc8">
+        <div class="soal-num">SOAL 8 <span class="soal-tag">DIABETES INSIPIDUS</span></div>
+        <div class="soal-q">Seorang pasien mengalami poliuria berat dengan urin sangat encer (~50 mOsm/kg). Pemeriksaan menunjukkan kadar ADH normal namun tidak ada respons ginjal. Kondisi ini disebut…</div>
+        <div class="opts" id="opts8">
+          <div class="opt" onclick="jawab(8,'A','C')"><span class="opt-ltr">A</span> Diabetes insipidus sentral (defisiensi produksi ADH)</div>
+          <div class="opt" onclick="jawab(8,'B','C')"><span class="opt-ltr">B</span> Sindrom SIADH (kelebihan sekresi ADH)</div>
+          <div class="opt" onclick="jawab(8,'C','C')"><span class="opt-ltr">C</span> Diabetes insipidus nefrogenik (resistensi reseptor V2R)</div>
+          <div class="opt" onclick="jawab(8,'D','C')"><span class="opt-ltr">D</span> Aldosteronisme primer (hiperproduksi aldosteron)</div>
+        </div>
+        <div class="soal-feedback" id="fb8"></div>
+      </div>
+
+      <!-- SOAL 9 -->
+      <div class="soal-card" id="sc9">
+        <div class="soal-num">SOAL 9 <span class="soal-tag">TUBULOGLOMERULAR FEEDBACK</span></div>
+        <div class="soal-q">Macula densa terletak di persimpangan TAL dan tubulus distal. Saat konsentrasi NaCl di TAL meningkat, macula densa akan memicu respons…</div>
+        <div class="opts" id="opts9">
+          <div class="opt" onclick="jawab(9,'A','B')"><span class="opt-ltr">A</span> Dilatasi arteriola aferen → GFR meningkat</div>
+          <div class="opt" onclick="jawab(9,'B','B')"><span class="opt-ltr">B</span> Konstriksi arteriola aferen (melalui adenosin) → GFR menurun</div>
+          <div class="opt" onclick="jawab(9,'C','B')"><span class="opt-ltr">C</span> Dilatasi arteriola eferen → tekanan filtrasi menurun</div>
+          <div class="opt" onclick="jawab(9,'D','B')"><span class="opt-ltr">D</span> Pelepasan renin langsung oleh sel macula densa → aldosteron naik</div>
+        </div>
+        <div class="soal-feedback" id="fb9"></div>
+      </div>
+
+      <!-- SOAL 10 -->
+      <div class="soal-card" id="sc10">
+        <div class="soal-num">SOAL 10 <span class="soal-tag">INTEGRASI</span></div>
+        <div class="soal-q">Seseorang mengonsumsi furosemid (loop diuretic). Furosemid menghambat NKCC2 di TAL. Akibat yang paling tepat terhadap konsentrasi urin akhir adalah…</div>
+        <div class="opts" id="opts10">
+          <div class="opt" onclick="jawab(10,'A','B')"><span class="opt-ltr">A</span> Urin semakin pekat karena lebih banyak NaCl masuk duktus kolektivus</div>
+          <div class="opt" onclick="jawab(10,'B','B')"><span class="opt-ltr">B</span> Urin menjadi encer karena gradien osmotik meduler tidak terbentuk, sehingga AQP-2 tidak efektif mereabsorpsi air</div>
+          <div class="opt" onclick="jawab(10,'C','B')"><span class="opt-ltr">C</span> Urin tidak berubah karena tubulus proksimal mengkompensasi</div>
+          <div class="opt" onclick="jawab(10,'D','B')"><span class="opt-ltr">D</span> Urin semakin pekat karena lebih banyak ADH dilepaskan sebagai kompensasi</div>
+        </div>
+        <div class="soal-feedback" id="fb10"></div>
+      </div>
+
+    </div><!-- /soal-body -->
+  </div><!-- /page-soal -->
+
+  <!-- ══ PAGE: REFERENSI ILMIAH ══════════════════════════════════ -->
+  <div id="page-ref" class="page">
+    <div class="ref-header">
+      <h2>Referensi Ilmiah</h2>
+      <p>Materi visualisasi ini disusun berdasarkan sumber-sumber akademik terpercaya berikut, yang digunakan sebagai acuan konten ilmiah, data fisiologi, dan terminologi anatomi.</p>
+    </div>
+
+    <div class="ref-body">
+
+      <!-- REF 1 -->
+      <div class="ref-card">
+        <div class="ref-num-badge">[1]</div>
+        <div class="ref-content">
+          <div class="ref-title">Textbook of Medical Physiology, 14th Edition</div>
+          <div class="ref-meta">
+            <strong style="color:#c8e0ff">Guyton, A.C. &amp; Hall, J.E.</strong><br>
+            Philadelphia: Elsevier — W.B. Saunders. (2021)<br>
+            <em>Chapters 26–32: The Kidneys and Body Fluids — Urine Formation by the Kidneys, Glomerular Filtration, Tubular Reabsorption, Urine Concentration and Dilution, Hormonal Control of Urine Output.</em>
+          </div>
+          <div class="ref-tags">
+            <span class="ref-tag rt-a">Fisiologi Ginjal</span>
+            <span class="ref-tag rt-b">GFR &amp; Filtrasi</span>
+            <span class="ref-tag rt-b">ADH &amp; Aldosteron</span>
+            <span class="ref-tag rt-d">Teks Utama</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- REF 2 -->
+      <div class="ref-card">
+        <div class="ref-num-badge">[2]</div>
+        <div class="ref-content">
+          <div class="ref-title">Junqueira's Basic Histology: Text and Atlas, 16th Edition</div>
+          <div class="ref-meta">
+            <strong style="color:#c8e0ff">Mescher, A.L.</strong><br>
+            New York: McGraw-Hill Education. (2021)<br>
+            <em>Chapter 19: Urinary System — Microscopic structure of nephron segments, podocytes, glomerular filtration barrier, juxtaglomerular apparatus, collecting duct cell types.</em>
+          </div>
+          <div class="ref-tags">
+            <span class="ref-tag rt-c">Histologi</span>
+            <span class="ref-tag rt-b">Struktur Nefron</span>
+            <span class="ref-tag rt-b">Podosit &amp; GBM</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- REF 3 -->
+      <div class="ref-card">
+        <div class="ref-num-badge">[3]</div>
+        <div class="ref-content">
+          <div class="ref-title">Brenner &amp; Rector's The Kidney, 11th Edition</div>
+          <div class="ref-meta">
+            <strong style="color:#c8e0ff">Yu, A.S.L., Chertow, G.M., Luyckx, V.A., Marsden, P.A., Skorecki, K., &amp; Taal, M.W. (Eds.)</strong><br>
+            Philadelphia: Elsevier. (2020)<br>
+            <em>Sections covering nephron segmental transport physiology, tubuloglomerular feedback, RAAS, aquaporin biology (AQP1–AQP4), countercurrent exchange mechanism, and loop diuretic pharmacology.</em>
+          </div>
+          <div class="ref-tags">
+            <span class="ref-tag rt-a">Nefrologi Klinis</span>
+            <span class="ref-tag rt-b">RAAS &amp; Tubuloglomerular</span>
+            <span class="ref-tag rt-c">Aquaporin</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- REF 4 -->
+      <div class="ref-card">
+        <div class="ref-num-badge">[4]</div>
+        <div class="ref-content">
+          <div class="ref-title">Renal Physiology, 6th Edition — Lange Physiology Series</div>
+          <div class="ref-meta">
+            <strong style="color:#c8e0ff">Koeppen, B.M. &amp; Stanton, B.A.</strong><br>
+            Philadelphia: Mosby — Elsevier. (2022)<br>
+            <em>Comprehensive coverage of transport mechanisms in each nephron segment: SGLT2/GLUT2 in PCT, NKCC2 in TAL, ENaC/ROMK in principal cells, H⁺-ATPase in intercalated cells, and osmolarity gradients in the renal medulla.</em>
+          </div>
+          <div class="ref-tags">
+            <span class="ref-tag rt-a">Fisiologi Renal</span>
+            <span class="ref-tag rt-b">Transporter Ion</span>
+            <span class="ref-tag rt-d">Acuan Pengajaran</span>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /ref-body -->
+  </div><!-- /page-ref -->
+
+</div><!-- /body -->
+
+<script>
+"use strict";
+
+// ═══ PAGE SWITCHING ════════════════════════════════════════════
+function showPage(id, tabEl){
+  document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active');});
+  document.querySelectorAll('.tab').forEach(function(t){t.classList.remove('active');});
+  document.getElementById('page-'+id).classList.add('active');
+  tabEl.classList.add('active');
+}
+
+// ═══ POLYFILL: roundRect ═══════════════════════════════════════
+(function(){
+  if(CanvasRenderingContext2D.prototype.roundRect) return;
+  CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){
+    r=Math.min(r,w/2,h/2);
+    this.beginPath();
+    this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);
+    this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);
+    this.arcTo(x,y,x+w,y,r);this.closePath();return this;
+  };
+})();
+function drawRRFill(ctx,x,y,w,h,r,style){ctx.fillStyle=style;ctx.roundRect(x,y,w,h,r);ctx.fill();}
+function drawRRStroke(ctx,x,y,w,h,r,style,lw){ctx.strokeStyle=style;ctx.lineWidth=lw||2;ctx.roundRect(x,y,w,h,r);ctx.stroke();}
+
+// ═══ QUIZ LOGIC ════════════════════════════════════════════════
+var score=0, answered=0;
+var FEEDBACK={
+  1:{ok:'✓ Benar! Urutan membran filtrasi dari lumen kapiler: (1) Endotel berfenestra dengan pori ~70–100 nm, (2) GBM (kolagen IV, laminin, heparan sulfat) sebagai sawar muatan negatif, (3) Podosit dengan slit diaphragm (nephrin, podocin). Hanya molekul <8 nm dan bermuatan netral/positif yang dapat melewati ketiga lapis ini.',
+     no:'✗ Kurang tepat. Perlu diingat: darah mengalir di dalam kapiler glomerulus, sehingga endotel berfenestra adalah lapisan pertama yang ditemui, lalu GBM di tengah, kemudian podosit & slit diaphragm di sisi luar (ruang Bowman).'},
+  2:{ok:'✓ Benar! 125 mL/menit × 60 menit × 24 jam = 180.000 mL = 180 L/hari. Dari 180 L filtrat ini, ~99% direabsorpsi sehingga hanya ~1,5–2 L yang menjadi urin.',
+     no:'✗ Kurang tepat. Hitung: 125 mL/menit × 60 mnt × 24 jam = 180.000 mL = 180 L per hari. Jumlah yang sangat besar ini membutuhkan reabsorpsi ~99% agar volume urin akhir normal.'},
+  3:{ok:'✓ Benar! SGLT2 (Sodium-Glucose Cotransporter 2) di membran apikal PCT mengkotransport Na⁺ dan glukosa dari lumen tubulus ke dalam sel secara sekunder aktif. Di membran basolateral, GLUT2 memfasilitasi keluarnya glukosa ke darah peritubular. SGLT2 adalah target obat diabetes tipe 2 (gliflozin).',
+     no:'✗ Kurang tepat. GLUT2 berada di membran basolateral (sisi darah), bukan apikal. AQP-1 adalah saluran air untuk reabsorpsi isosmotik. ENaC terdapat di DCT/CD. Yang di membran apikal PCT adalah SGLT2.'},
+  4:{ok:'✓ Benar! TAL (Thick Ascending Limb) tidak memiliki aquaporin, sehingga sama sekali impermeabel terhadap air. Ini kunci mekanisme counter-current multiplier: NaCl dipompa aktif keluar (oleh NKCC2) tanpa air yang mengikuti, sehingga filtrat menjadi hipotonik dan gradien meduler terbangun.',
+     no:'✗ Kurang tepat. Justru TAL tidak memiliki aquaporin dan bersifat impermeabel terhadap air. AQP-1 ada di PCT dan cabang turun tipis. AQP-2 ada di duktus kolektivus (diinduksi ADH). Tanpa AQP di TAL, hanya NaCl yang dipompa keluar, bukan air.'},
+  5:{ok:'✓ Benar! Aldosteron (mineralokortikoid) meningkatkan ekspresi ENaC di membran apikal (untuk reabsorpsi Na⁺) dan ROMK di membran apikal (untuk sekresi K⁺). Efek net: retensi Na⁺ + air → volume darah naik; ekskresi K⁺ dan H⁺ meningkat.',
+     no:'✗ Kurang tepat. Insersi AQP-2 adalah efek ADH (vasopresin), bukan aldosteron. Reabsorpsi Ca²⁺ diatur PTH (paratiroid). Inhibisi NKCC2 adalah mekanisme furosemid. Aldosteron → ENaC (Na⁺ masuk) + ROMK (K⁺ keluar).'},
+  6:{ok:'✓ Benar! ADH/vasopresin berikatan dengan V2R (GPCR) → mengaktifkan Gs → adenilil siklase → cAMP↑ → PKA → fosforilasi vesikel yang mengandung AQP-2 → fusi ke membran apikal → permeabilitas air meningkat → reabsorpsi air → urin pekat.',
+     no:'✗ Kurang tepat. V2R adalah GPCR yang mengaktifkan jalur Gs/cAMP/PKA, bukan PLC/IP₃/Ca²⁺ (itu jalur Gq). MAP kinase tidak terlibat langsung dalam insersi AQP-2 akut. Jawaban benar: V2R → Gs → adenilil siklase → cAMP → PKA → insersi AQP-2.'},
+  7:{ok:'✓ Benar! Vasa recta adalah counter-current exchanger (penukar arus balik). Ia tidak menciptakan gradien (itu tugas TAL = counter-current multiplier), tapi menjaga gradien yang sudah ada. Saat turun: menyerap NaCl & urea, melepas H₂O. Saat naik: melepas NaCl & urea, menyerap H₂O. Efeknya: gradien osmotik meduler tetap terjaga.',
+     no:'✗ Kurang tepat. Counter-current multiplier adalah mekanisme yang MEMBANGUN gradien, dilakukan oleh Lengkung Henle (TAL). Vasa recta berperan sebagai counter-current EXCHANGER yang MEMPERTAHANKAN gradien agar tidak "tercuci" oleh aliran darah.'},
+  8:{ok:'✓ Benar! Diabetes insipidus nefrogenik terjadi ketika ginjal tidak merespons ADH meskipun kadarnya normal atau tinggi, akibat mutasi/kerusakan reseptor V2R atau AQP-2. Berbeda dengan DI sentral di mana hipotalamus/hipofisis tidak memproduksi ADH cukup.',
+     no:'✗ Kurang tepat. Kadar ADH normal tetapi ginjal tidak merespons → berarti masalahnya di ginjal, bukan di otak (sentral). SIADH justru menyebabkan retensi air berlebihan dan urin sangat pekat. Aldosteronisme primer menyebabkan hipertensi dan hipokalemia, bukan poliuria encer.'},
+  9:{ok:'✓ Benar! Saat NaCl tinggi di TAL (berarti GFR terlalu tinggi), macula densa melepaskan adenosin yang mengkonstriksi arteriola aferen → tekanan filtrasi turun → GFR turun. Ini adalah tubuloglomerular feedback (TGF) untuk menjaga keseimbangan. Jika NaCl rendah, sel jukstaglomerular melepas renin (bukan macula densa langsung).',
+     no:'✗ Kurang tepat. Logika TGF: NaCl tinggi di TAL → GFR terlalu tinggi → harus dikurangi → macula densa memicu konstriksi aferen (via adenosin) → GFR turun. Dilatasi aferen/eferen justru meningkatkan GFR, berlawanan dengan tujuan feedback ini.'},
+  10:{ok:'✓ Benar! Furosemid memblok NKCC2 → NaCl tidak dipompa ke interstisium meduler → gradien osmotik 300–1200 mOsm/kg tidak terbentuk → walau ADH menyebabkan AQP-2 terbuka, tidak ada gradien osmotik yang menarik air keluar duktus kolektivus → urin tetap encer + volume urin besar (efek diuretik).',
+     no:'✗ Kurang tepat. Tanpa gradien meduler, air tidak dapat direabsorpsi dari duktus kolektivus meskipun AQP-2 tersedia. Tubulus proksimal tidak dapat mengkompensasi karena ia bukan yang membangun gradien meduler. Furosemid adalah diuretik KUAT justru karena menghilangkan gradien meduler.'}
+};
+
+function jawab(no, pilihan, benar){
+  var card=document.getElementById('sc'+no);
+  if(card.classList.contains('answered-correct')||card.classList.contains('answered-wrong')) return;
+  var opts=document.getElementById('opts'+no).querySelectorAll('.opt');
+  opts.forEach(function(o){o.classList.add('disabled');});
+  var correct=(pilihan===benar);
+  // Mark chosen option
+  var letters=['A','B','C','D'];
+  opts.forEach(function(o,i){
+    if(letters[i]===pilihan) o.classList.add(correct?'correct':'wrong');
+    if(letters[i]===benar && !correct) o.classList.add('correct');
+  });
+  card.classList.add(correct?'answered-correct':'answered-wrong');
+  var fb=document.getElementById('fb'+no);
+  fb.textContent=correct?FEEDBACK[no].ok:FEEDBACK[no].no;
+  fb.className='soal-feedback show '+(correct?'ok':'no');
+  if(correct) score++;
+  answered++;
+  // Update score bar
+  document.getElementById('sc-val').textContent=score+'/10';
+  var pct=Math.round(score/answered*100);
+  var msg='';
+  if(answered<10) msg=answered+' soal dijawab · '+score+' benar · Lanjutkan!';
+  else{
+    if(score>=9) msg='Luar biasa! Pemahaman Anda tentang nefron sangat mendalam. Nilai: '+score+'/10 ('+pct+'%)';
+    else if(score>=7) msg='Bagus! Anda memahami sebagian besar konsep nefron. Nilai: '+score+'/10 ('+pct+'%)';
+    else if(score>=5) msg='Cukup baik. Tinjau kembali materi filtrasi dan hormon. Nilai: '+score+'/10 ('+pct+'%)';
+    else msg='Pelajari kembali visualisasi 3D dan materi nefron. Nilai: '+score+'/10 ('+pct+'%)';
+  }
+  document.getElementById('sc-info').textContent=msg;
+}
+
+// ═══ SCIENTIFIC DATA ═══════════════════════════════════════════
+const DATA={
+  afferent:{
+    name:'Arteriola Aferen',latin:'Arteriola afferens',color:'#ff4444',
+    desc:'Cabang arteriola interlobuler membawa darah bertekanan tinggi ke glomerulus. Diameter ~20 µm (lebih besar dari eferen) menghasilkan tekanan hidrostatik kapiler ~60 mmHg—jauh melebihi kapiler sistemik (~18 mmHg). Tonus diatur oleh RAAS (angiotensin II = vasokonstriksi), PGE₂, bradikinin, NO (vasodilatasi). Vasokonstriksi aferen → ↓GFR; dilatasi → ↑GFR.',
+    kv:{'Diameter':'~20 µm','P. kapiler glom.':'~60 mmHg','P. darah masuk':'~85 mmHg','Regulasi':'RAAS, PGE₂, NO, adenosin'},
+    proc:[]
+  },
+  glom:{
+    name:'Glomerulus',latin:'Glomerulus renis',color:'#ff2222',
+    desc:'Jalinan 20–40 kapiler berfenestra (~200 µm). Membran filtrasi 3 lapis: ① Endotel berfenestra (70–100 nm, muatan negatif), ② GBM—kolagen IV, laminin, heparan sulfat (sawar muatan & ukuran), ③ Podosit + filtration slit diaphragm (nephrin, podocin, CD2AP). Hanya partikel <8 nm & netral/positif yang lolos. GFR normal = 125 mL/mnt = 180 L/hari.',
+    kv:{'GFR normal':'125 mL/mnt = 180 L/hari','P. filtrasi neto':'~10–12 mmHg','Batas MW':'<70 kDa ; <8 nm','Membran':'Endotel + GBM + Podosit'},
+    proc:['filter']
+  },
+  bowman:{
+    name:'Kapsul Bowman',latin:'Capsula glomeruli (Bowmani)',color:'#00e0ff',
+    desc:'Kantong epitel ganda menyelimuti glomerulus. Lapisan VISERAL (podosit + pedikel, celah slit 25–60 nm) menempel ke kapiler. Lapisan PARIETAL (epitel skuamosa) = dinding luar. Ruang Bowman (urinary space) di antaranya menampung filtrat ~15 mmHg, lalu mengalir ke tubulus proksimal melalui kutub urinarius.',
+    kv:{'Lapisan':'Viseral (podosit) + Parietal','P. ruang Bowman':'~15 mmHg','Isi':'Filtrat bebas protein & SDM','Kutub':'Vaskular (inlet) + Urinarius (outlet)'},
+    proc:['filter']
+  },
+  prox:{
+    name:'Tubulus Kontortus Proksimal',latin:'Tubulus contortus proximalis (PCT)',color:'#ff8800',
+    desc:'Segmen terpanjang (~14 mm, Ø 55–65 µm) berliku-liku di korteks. Epitel kuboid + BRUSH BORDER (mikrovili ~1 µm, luas permukaan ×20–40). Reabsorpsi ISOSMOTIK: 65% NaCl & H₂O (AQP-1), 100% glukosa (SGLT2→GLUT2), 100% asam amino, 90% HCO₃⁻ (CA-II/IV), 50% urea. Motor: Na⁺/K⁺-ATPase basolateral. Sekresi: PAH, kreatinin, obat (OAT1/3).',
+    kv:{'Panjang':'~14 mm ; Ø 55–65 µm','Reabsorpsi H₂O':'~65% (isosmotik, AQP-1)','Glukosa':'100% via SGLT2 → GLUT2','Brush border':'Luas permukaan ×20–40'},
+    proc:['reabs','secret']
+  },
+  henle:{
+    name:'Lengkung Henle',latin:'Ansa nephroni (loop of Henle)',color:'#18bfff',
+    desc:'Segmen U dari korteks → medula. ① Cabang turun tipis: AQP-1 tinggi, impermeabel solut → air keluar → filtrat memekat. ② Cabang naik tipis (nefron panjang): impermeabel air, NaCl keluar pasif. ③ TAL (Thick Ascending Limb): TANPA AQP, pompa aktif NaCl via NKCC2 (target furosemid) → gradien 300→1200 mOsm/kg. Mekanisme: Counter-Current Multiplier. Macula densa (TAL/DCT junction) = sensor [NaCl] → atur RAAS.',
+    kv:{'Cab. turun tipis':'AQP-1↑, impermeabel solut','TAL (cab. naik tebal)':'NKCC2 aktif, tanpa AQP','Gradien meduler':'300 → 1200 mOsm/kg','Mekanisme':'Counter-current multiplier'},
+    proc:['osmotic']
+  },
+  distal:{
+    name:'Tubulus Kontortus Distal',latin:'Tubulus contortus distalis (DCT)',color:'#c048e0',
+    desc:'Segmen ~5 mm di korteks. DCT1: NCC (Na⁺-Cl⁻, target tiazid). DCT2 & connecting tubule: Sel PRINSIPAL—aldosteron ↑ENaC (Na⁺) & ↑ROMK (K⁺); ADH → AQP-2. Sel INTERKALASI-A: sekresi H⁺ (H⁺-ATPase). Sel interkalasi-B: sekresi HCO₃⁻. PTH ↑ reabsorpsi Ca²⁺ (TRPV5). Macula densa memonitor [NaCl] untuk regulasi RAAS.',
+    kv:{'DCT1':'NCC (target tiazid)','DCT2':'ENaC, ROMK, TRPV5, AQP-2','Hormon':'Aldosteron, ADH, PTH','Sel':'Prinsipal + Interkalasi A/B'},
+    proc:['reabs','secret','hormone']
+  },
+  collect:{
+    name:'Duktus Kolektivus (Bellini)',latin:'Ductus colligens (Bellini)',color:'#22b045',
+    desc:'Saluran pengumpul (korteks→medula→papilla). Sel PRINSIPAL (~65%): ENaC reabsorpsi Na⁺; ADH/vasopresin → V2R→cAMP→PKA → insersi AQP-2 ke membran apikal → urin pekat hingga 1200 mOsm/kg. Tanpa ADH → urin encer ~50 mOsm/kg (DI). Sel INTERKALASI-A: sekresi H⁺. Sel interkalasi-B: sekresi HCO₃⁻. Aldosteron aktif di sini.',
+    kv:{'Sel prinsipal':'AQP-2 diinduksi ADH (V2R→cAMP)','Sel interkalasi':'H⁺ (tipe A) / HCO₃⁻ (tipe B)','Urin + ADH':'~1200 mOsm/kg (pekat)','Urin − ADH':'~50 mOsm/kg (encer)'},
+    proc:['reabs','secret','hormone']
+  },
+  efferent:{
+    name:'Arteriola Eferen',latin:'Arteriola efferens',color:'#1a4fff',
+    desc:'Pembuluh keluar glomerulus, Ø ~10–15 µm (lebih sempit dari aferen) → mempertahankan tekanan filtrasi glomerulus. Angiotensin II (AT1R) konstriksi eferen lebih kuat → ↑GFR saat aliran ginjal turun. Membentuk: ① Kapiler peritubular (korteks): P. onkotik ~32 mmHg → reabsorpsi dari interstisium tubulus. ② Vasa recta (medula): loop sejajar Lengkung Henle → counter-current exchanger.',
+    kv:{'Diameter':'~10–15 µm (< aferen)','P. onkotik peritubular':'~32 mmHg','Turunan':'Peritubular (korteks) + Vasa recta (medula)','Regulasi':'Angiotensin II (AT1R), NO'},
+    proc:[]
+  },
+  vasa:{
+    name:'Vasa Recta & Kapiler Peritubular',latin:'Vasa recta; Capillare peritubulare',color:'#3d5cc4',
+    desc:'VASA RECTA: kapiler U sejajar Lengkung Henle. Saat turun: menyerap NaCl & urea, melepas H₂O → osmolaritas naik. Saat naik: melepas NaCl & urea, menyerap H₂O → osmolaritas turun. Efek: gradien osmotik meduler TERJAGA (counter-current exchanger). Tanpa vasa recta → gradien "tercuci" → urin tidak bisa dipekatkan. KAPILER PERITUBULAR: P. onkotik ~32 mmHg mendorong reabsorpsi dari lumen tubulus.',
+    kv:{'Mekanisme':'Counter-current exchanger','Fungsi':'Pertahankan gradien osmotik meduler','Kapiler peritubular':'P. onkotik ~32 mmHg, reabsorpsi','Asal':'Arteriola eferen'},
+    proc:['reabs']
+  }
+};
+
+// ═══ THREE.JS r128 ════════════════════════════════════════════
+const canvas=document.getElementById('c');
+const wrap=document.getElementById('wrap');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+renderer.setClearColor(0x02070f,1);
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+
+const scene=new THREE.Scene();
+scene.fog=new THREE.FogExp2(0x010508,0.013);
+const camera=new THREE.PerspectiveCamera(38,1,0.1,300);
+camera.position.set(0,0.5,25);
+
+function resize(){const w=wrap.clientWidth,h=wrap.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
+resize();window.addEventListener('resize',resize);
+
+// Lighting — cinematic 5-light setup
+scene.add(new THREE.AmbientLight(0x152646,1.3));
+const sunL=new THREE.DirectionalLight(0x9bbde2,2.1);sunL.position.set(8,14,10);sunL.castShadow=true;scene.add(sunL);
+const fillL=new THREE.DirectionalLight(0x1133aa,0.72);fillL.position.set(-7,-5,5);scene.add(fillL);
+const rimL=new THREE.DirectionalLight(0x226688,0.48);rimL.position.set(0,-10,-6);scene.add(rimL);
+const ptR=new THREE.PointLight(0xff3300,0.95,30);ptR.position.set(-3,4,5);scene.add(ptR);
+const ptB=new THREE.PointLight(0x2244ff,0.62,25);ptB.position.set(5,-3,4);scene.add(ptB);
+
+function mkMat(hex,o){
+  o=o||{};
+  const c=new THREE.Color(hex);
+  return new THREE.MeshPhongMaterial({
+    color:c,emissive:new THREE.Color(hex).multiplyScalar(o.em||0.07),
+    shininess:o.sh||65,
+    transparent:(o.op!==undefined&&o.op<1),opacity:(o.op!==undefined)?o.op:1,
+    side:o.side||THREE.FrontSide,
+    depthWrite:(o.op===undefined||o.op>=0.85)
+  });
+}
+function mkTube(pts,r,mat,ts,rs){
+  ts=ts||72;rs=rs||10;
+  const curve=new THREE.CatmullRomCurve3(pts,false,'catmullrom',0.5);
+  const geo=new THREE.TubeGeometry(curve,ts,r,rs,false);
+  const m=new THREE.Mesh(geo,mat);m.castShadow=true;m.receiveShadow=true;
+  return{mesh:m,curve:curve};
+}
+function mkSph(r,mat,s){s=s||22;const g=new THREE.SphereGeometry(r,s,s);const m=new THREE.Mesh(g,mat);m.castShadow=true;m.receiveShadow=true;return m;}
+function V(x,y,z){return new THREE.Vector3(x,y,z);}
+
+const root=new THREE.Group();scene.add(root);
+const clickables=[];
+const phongOnly=[];
+const pMap={};
+let glomGroup=null;
+
+function regM(key,mesh,isWire){
+  mesh.userData.partKey=key;clickables.push(mesh);
+  if(!pMap[key])pMap[key]=[];pMap[key].push(mesh);
+  if(!isWire)phongOnly.push(mesh);
+  root.add(mesh);
+}
+function addTube(key,pts,r,col,o){
+  const t=mkTube(pts,r,mkMat(col,o));regM(key,t.mesh,false);return t;
+}
+function addSph(key,r,col,pos,o){
+  const m=mkSph(r,mkMat(col,Object.assign({sh:92,em:0.16},o||{})));
+  m.position.copy(pos);regM(key,m,false);return m;
+}
+
+// Zone background planes
+function zonePlane(y,w,h,col,op){
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),
+    new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:op,depthWrite:false}));
+  m.position.set(0,y,-0.5);scene.add(m);
+}
+zonePlane(3.0, 22,7,   0x0a1e44,0.22);
+zonePlane(-2.0,22,5.5, 0x050d22,0.30);
+zonePlane(-5.5,22,5.0, 0x030811,0.42);
+
+[[0.6,0.44,0x1a3a7a],[-2.5,0.30,0x0a2244]].forEach(function(bd){
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(22,0.018),
+    new THREE.MeshBasicMaterial({color:bd[2],transparent:true,opacity:bd[1]}));
+  m.position.set(0,bd[0],0);scene.add(m);
+});
+
+// 1. Arteriola Aferen
+addTube('afferent',[V(-7.8,7.4,0.9),V(-6.0,6.8,0.6),V(-4.2,6.1,0.35),V(-2.7,5.5,0.18),V(-1.4,5.1,0.08),V(-0.5,4.8,0.02),V(-0.15,4.66,0)],0.15,'#ff4444',{sh:90});
+addTube('afferent',[V(-0.15,4.66,0),V(0,4.6,0)],0.10,'#ff3333',{sh:90});
+
+// 2. Glomerulus
+{
+  const g=new THREE.Group();g.userData.isGlomGroup=true;
+  const core=mkSph(0.42,mkMat('#ff2222',{sh:110,em:0.16}),28);
+  g.add(core);core.userData.partKey='glom';clickables.push(core);phongOnly.push(core);
+  if(!pMap['glom'])pMap['glom']=[];pMap['glom'].push(core);
+  for(let i=0;i<38;i++){
+    const phi=Math.acos(1-2*(i+0.5)/38);
+    const theta=Math.PI*(1+Math.sqrt(5))*i;
+    const rr=0.30+(i%5)*0.014;
+    const s=mkSph(0.055+(i%4)*0.014,mkMat('#ff2222',{sh:116}),8);
+    s.position.set(rr*Math.sin(phi)*Math.cos(theta),rr*Math.cos(phi),rr*Math.sin(phi)*Math.sin(theta));
+    g.add(s);s.userData.partKey='glom';clickables.push(s);phongOnly.push(s);pMap['glom'].push(s);
+  }
+  g.position.set(0,4.6,0);root.add(g);glomGroup=g;
+}
+
+// 3. Kapsul Bowman
+{
+  const g=new THREE.Group();
+  const outer=mkSph(0.84,mkMat('#00e0ff',{op:0.14,side:THREE.DoubleSide,sh:10}),32);
+  g.add(outer);outer.userData.partKey='bowman';clickables.push(outer);phongOnly.push(outer);
+  if(!pMap['bowman'])pMap['bowman']=[];pMap['bowman'].push(outer);
+  const wf=new THREE.Mesh(new THREE.SphereGeometry(0.85,22,18),
+    new THREE.MeshBasicMaterial({color:0x00e0ff,wireframe:true,transparent:true,opacity:0.09}));
+  g.add(wf);wf.userData.partKey='bowman';clickables.push(wf);pMap['bowman'].push(wf);
+  const rim=mkSph(0.85,mkMat('#00e0ff',{op:0.22,side:THREE.DoubleSide}),14);
+  rim.scale.y=0.06;g.add(rim);rim.userData.partKey='bowman';clickables.push(rim);phongOnly.push(rim);pMap['bowman'].push(rim);
+  const{mesh:neck}=mkTube([V(0,-0.84,0),V(0.1,-0.98,0.04),V(0.32,-1.18,0.12),V(0.58,-1.44,0.18)],
+    0.12,mkMat('#00e0ff',{op:0.72,sh:44}),18,8);
+  g.add(neck);neck.userData.partKey='bowman';clickables.push(neck);phongOnly.push(neck);pMap['bowman'].push(neck);
+  g.position.set(0,4.6,0);root.add(g);
+}
+
+// 4. Arteriola Eferen
+addTube('efferent',[V(0,4.6,0),V(0.7,4.8,0.2),V(1.6,5.0,0.5),V(2.8,5.1,0.56),V(4.0,4.9,0.45),V(5.4,4.6,0.28),V(6.8,4.2,0.12)],0.11,'#1a4fff',{sh:90});
+
+// 5. Kapiler Peritubular
+[[V(6.8,4.2,0.12),V(6.4,3.4,0.15),V(5.9,2.5,0.18),V(5.3,1.6,0.14),V(4.6,0.8,0.08)],
+ [V(4.6,0.8,0.08),V(3.8,0.50,0.04),V(3.0,0.55,0.01),V(2.0,0.65,0),V(1.0,0.68,0)],
+ [V(1.0,0.68,0),V(0,0.68,0),V(-1.0,0.70,0),V(-2.1,0.82,0.02),V(-3.2,1.10,0.06)],
+ [V(-3.2,1.10,0.06),V(-4.0,1.9,0.1),V(-4.2,2.9,0.1),V(-3.8,3.8,0.08),V(-2.8,4.3,0.05),V(-1.6,4.6,0.02)]
+].forEach(function(pts){addTube('vasa',pts,0.068,'#3d5cc4',{op:0.80,sh:48});});
+
+// 6. Vasa Recta
+addTube('vasa',[V(6.8,4.2,0.12),V(6.5,3.1,0.06),V(6.2,1.6,0),V(6.0,0.0,0),V(5.8,-1.6,0),V(5.6,-3.2,0),V(5.4,-4.8,0),V(5.2,-5.9,0),V(4.8,-6.1,0),V(4.4,-6.0,0)],0.070,'#2a3f99',{op:0.80,sh:46});
+addTube('vasa',[V(4.4,-6.0,0),V(4.0,-4.6,0),V(3.8,-3.2,0),V(3.7,-1.6,0),V(3.6,0.0,0),V(3.5,1.6,0.06),V(3.4,3.2,0.09),V(3.3,4.4,0.11)],0.070,'#4d66dd',{op:0.80,sh:46});
+
+// 7. Tubulus Proksimal
+addTube('prox',[
+  V(0.58,3.16,0.18),
+  V(1.50,3.10,0.30),V(2.30,2.94,0.24),V(2.90,2.72,-0.04),
+  V(3.00,2.50,-0.32),V(2.70,2.28,-0.56),V(2.00,2.16,-0.70),
+  V(1.20,2.22,-0.74),V(0.30,2.30,-0.66),V(-0.50,2.38,-0.50),
+  V(-1.30,2.34,-0.24),V(-1.90,2.22,0.06),V(-2.10,2.28,0.38),
+  V(-1.80,2.44,0.64),V(-1.10,2.54,0.76),V(-0.30,2.52,0.72),
+  V(0.50,2.42,0.56),V(1.10,2.28,0.34),
+  V(1.40,2.12,0.14),V(1.30,1.92,-0.06),V(1.00,1.75,0),V(0.78,1.58,0),
+  V(0.75,1.20,0),V(0.73,0.80,0),V(0.71,0.40,0),V(0.70,0.00,0),V(0.70,-0.38,0)
+],0.12,'#ff8800',{sh:60});
+
+// 8. Lengkung Henle
+addTube('henle',[
+  V(0.70,-0.38,0),V(0.70,-0.90,0),V(0.70,-1.45,0),V(0.70,-2.00,0),
+  V(0.70,-2.58,0),V(0.70,-3.15,0),V(0.69,-3.72,0),V(0.67,-4.28,0),
+  V(0.63,-4.80,0),V(0.54,-5.28,0),V(0.38,-5.68,0),V(0.15,-5.90,0)
+],0.088,'#18bfff',{sh:74});
+addTube('henle',[V(0.15,-5.90,0),V(-0.02,-6.00,0),V(-0.18,-5.96,0),V(-0.32,-5.86,0),V(-0.44,-5.72,0)],0.088,'#18bfff',{sh:74});
+addSph('henle',0.14,'#18bfff',V(-0.02,-6.00,0),{sh:100,em:0.26});
+addTube('henle',[V(-0.44,-5.72,0),V(-0.56,-5.26,0),V(-0.62,-4.70,0),V(-0.64,-4.10,0),V(-0.65,-3.52,0)],0.088,'#ffaacc',{sh:66});
+addTube('henle',[
+  V(-0.65,-3.52,0),V(-0.66,-2.92,0),V(-0.66,-2.32,0),
+  V(-0.65,-1.72,0),V(-0.64,-1.12,0),V(-0.62,-0.54,0),
+  V(-0.58,0.04,0),V(-0.52,0.58,0),V(-0.44,1.05,0)
+],0.112,'#ff4477',{sh:64});
+
+// 9. Macula Densa marker
+{
+  const md=mkSph(0.09,mkMat('#ffe060',{sh:120,em:0.30}),10);
+  md.position.set(-0.44,1.05,0);
+  md.userData.partKey='henle';clickables.push(md);phongOnly.push(md);
+  if(!pMap['henle'])pMap['henle']=[];pMap['henle'].push(md);
+  root.add(md);
+}
+
+// 10. Tubulus Distal
+addTube('distal',[
+  V(-0.44,1.05,0),
+  V(-0.58,1.52,0.10),V(-0.76,1.88,0.20),
+  V(-1.38,2.04,0.38),V(-2.02,2.00,0.56),V(-2.58,1.86,0.44),
+  V(-2.92,1.68,-0.02),V(-2.96,1.46,-0.40),V(-2.66,1.28,-0.62),
+  V(-2.04,1.22,-0.68),V(-1.36,1.28,-0.62),V(-0.70,1.38,-0.42),
+  V(-0.14,1.46,-0.18),V(0.28,1.44,0.04),
+  V(0.54,1.36,0.08),V(0.62,1.16,0.07),V(0.64,0.96,0.06)
+],0.108,'#c048e0',{sh:60});
+
+// 11. Duktus Kolektivus
+addTube('collect',[V(0.64,0.96,0.06),V(0.63,0.36,0.04),V(0.62,-0.42,0.02)],0.148,'#22b045',{sh:56});
+addTube('collect',[V(0.62,-0.42,0.02),V(0.61,-1.22,0.01),V(0.60,-2.02,0)],0.154,'#22b045',{sh:56});
+addTube('collect',[V(0.60,-2.02,0),V(0.59,-2.82,0),V(0.58,-3.62,0)],0.160,'#22b045',{sh:56});
+addTube('collect',[V(0.58,-3.62,0),V(0.57,-4.42,0),V(0.54,-5.12,0)],0.166,'#22b045',{sh:56});
+addTube('collect',[V(0.54,-5.12,0),V(0.50,-5.72,0),V(0.44,-6.22,0),V(0.36,-6.62,0)],0.174,'#22b045',{sh:56});
+addSph('collect',0.26,'#22b045',V(0.36,-6.62,0),{sh:80,em:0.15});
+
+// origMat stash
+const origMat=new Map();
+phongOnly.forEach(function(m){origMat.set(m,m.material);});
+
+// Flow particles
+const filtrateCurve=new THREE.CatmullRomCurve3([
+  V(0.58,3.16,0.18),V(1.50,3.10,0.30),V(2.30,2.94,0.24),V(2.90,2.72,-0.04),
+  V(3.00,2.50,-0.32),V(2.70,2.28,-0.56),V(2.00,2.16,-0.70),
+  V(1.20,2.22,-0.74),V(0.30,2.30,-0.66),V(-0.50,2.38,-0.50),
+  V(-1.30,2.34,-0.24),V(-1.90,2.22,0.06),V(-2.10,2.28,0.38),
+  V(-1.80,2.44,0.64),V(-1.10,2.54,0.76),V(-0.30,2.52,0.72),
+  V(0.50,2.42,0.56),V(1.10,2.28,0.34),V(1.40,2.12,0.14),
+  V(1.30,1.92,-0.06),V(1.00,1.75,0),V(0.78,1.58,0),
+  V(0.73,0.80,0),V(0.70,0.00,0),V(0.70,-0.38,0),
+  V(0.70,-1.45,0),V(0.70,-2.58,0),V(0.70,-3.72,0),
+  V(0.63,-4.80,0),V(0.38,-5.68,0),V(0.15,-5.90,0),
+  V(-0.02,-6.00,0),V(-0.44,-5.72,0),V(-0.62,-4.70,0),V(-0.65,-3.52,0),
+  V(-0.66,-2.32,0),V(-0.64,-1.12,0),V(-0.44,1.05,0),
+  V(-0.76,1.88,0.20),V(-2.02,2.00,0.56),V(-2.92,1.68,-0.02),
+  V(-2.66,1.28,-0.62),V(-1.36,1.28,-0.62),
+  V(-0.14,1.46,-0.18),V(0.28,1.44,0.04),V(0.62,1.16,0.07),V(0.64,0.96,0.06),
+  V(0.63,0.36,0.04),V(0.62,-0.42,0.02),V(0.60,-2.02,0),
+  V(0.59,-2.82,0),V(0.58,-3.62,0),V(0.57,-4.42,0),
+  V(0.54,-5.12,0),V(0.44,-6.22,0),V(0.36,-6.62,0)
+],false,'catmullrom',0.5);
+
+const artCurve=new THREE.CatmullRomCurve3([V(-7.8,7.4,0.9),V(-6.0,6.8,0.6),V(-4.2,6.1,0.35),V(-2.7,5.5,0.18),V(-1.4,5.1,0.08),V(-0.5,4.8,0.02),V(0,4.6,0)],false,'catmullrom',0.5);
+const venCurve=new THREE.CatmullRomCurve3([V(0,4.6,0),V(0.7,4.8,0.2),V(1.6,5.0,0.5),V(2.8,5.1,0.56),V(4.0,4.9,0.45),V(5.4,4.6,0.28),V(6.8,4.2,0.12)],false,'catmullrom',0.5);
+const vasaDCurve=new THREE.CatmullRomCurve3([V(6.8,4.2,0.12),V(6.5,3.1,0.06),V(6.2,1.6,0),V(6.0,0.0,0),V(5.8,-1.6,0),V(5.6,-3.2,0),V(5.4,-4.8,0),V(5.2,-5.9,0),V(4.8,-6.1,0),V(4.4,-6.0,0)],false,'catmullrom',0.5);
+const vasaACurve=new THREE.CatmullRomCurve3([V(4.4,-6.0,0),V(4.0,-4.6,0),V(3.8,-3.2,0),V(3.7,-1.6,0),V(3.6,0.0,0),V(3.5,1.6,0.06),V(3.4,3.2,0.09),V(3.3,4.4,0.11)],false,'catmullrom',0.5);
+
+const flowG=new THREE.Group();scene.add(flowG);
+const bloodG=new THREE.Group();scene.add(bloodG);
+
+function spawnP(curve,n,col,grp,spd){
+  for(let i=0;i<n;i++){
+    const s=mkSph(0.055+Math.random()*0.025,
+      new THREE.MeshPhongMaterial({color:col,emissive:col,emissiveIntensity:0.68,transparent:true,opacity:0.88,shininess:260}),6);
+    s.userData.curve=curve;s.userData.t=i/n;s.userData.spd=spd+Math.random()*0.0007;
+    grp.add(s);
+  }
+}
+spawnP(filtrateCurve,32,0xffdd44,flowG, 0.00105);
+spawnP(artCurve,      9,0xff5555,bloodG,0.00200);
+spawnP(venCurve,      8,0x5588ff,bloodG,0.00200);
+spawnP(vasaDCurve,    6,0x3355aa,bloodG,0.00150);
+spawnP(vasaACurve,    6,0x6688ee,bloodG,0.00150);
+
+// Labels
+const labelSprites=[];
+function hexToRgb(hex){
+  const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);
+  return{r,g,b};
+}
+function mkLabel(txt,pos,col){
+  const W=460,H=80;
+  const cv=document.createElement('canvas');cv.width=W;cv.height=H;
+  const ctx=cv.getContext('2d');
+  const rgb=hexToRgb(col);
+  const bgAlpha=0.88;
+  const bgR=Math.round(rgb.r*0.22+4),bgG=Math.round(rgb.g*0.22+4),bgB=Math.round(rgb.b*0.22+8);
+  const bgCol='rgba('+bgR+','+bgG+','+bgB+','+bgAlpha+')';
+  const borderCol=col+'cc';
+  drawRRFill(ctx,0,0,W,H,13,bgCol);
+  drawRRStroke(ctx,1,1,W-2,H-2,12,borderCol,3);
+  drawRRFill(ctx,0,14,8,H-28,4,col);
+  drawRRFill(ctx,0,14,4,H-28,4,'rgba(255,255,255,0.55)');
+  ctx.shadowColor='rgba(0,0,0,0.85)';ctx.shadowBlur=7;ctx.shadowOffsetX=1;ctx.shadowOffsetY=1;
+  ctx.fillStyle='#ffffff';
+  ctx.font='bold 28px Oxanium,"Barlow Condensed","Arial Narrow",Arial,sans-serif';
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(txt,W/2+4,H/2);
+  ctx.shadowColor='transparent';ctx.shadowBlur=0;ctx.shadowOffsetX=0;ctx.shadowOffsetY=0;
+  ctx.strokeStyle=col+'99';ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(W*0.18,H*0.72);ctx.lineTo(W*0.82,H*0.72);ctx.stroke();
+  const tex=new THREE.CanvasTexture(cv);
+  const spr=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));
+  spr.scale.set(3.4,0.60,1);spr.position.copy(pos);
+  return spr;
+}
+[
+  {t:'Arteriola Aferen',    p:V(-7.4,8.1,0.9), c:'#ff5555'},
+  {t:'Glomerulus',          p:V(0,6.2,0),       c:'#ff3333'},
+  {t:'Kapsul Bowman',       p:V(2.1,5.6,0),     c:'#00e0ff'},
+  {t:'Tubulus Proksimal',   p:V(3.9,3.0,0),     c:'#ff8800'},
+  {t:'Henle ↓ Tipis',       p:V(2.4,-3.3,0),    c:'#18bfff'},
+  {t:'TAL (Henle ↑ Tebal)', p:V(-2.7,-2.0,0),   c:'#ff4477'},
+  {t:'Tubulus Distal',      p:V(-4.3,2.1,0),    c:'#c048e0'},
+  {t:'Duktus Kolektivus',   p:V(2.3,-4.1,0),    c:'#22b045'},
+  {t:'Arteriola Eferen',    p:V(7.3,5.5,0.3),   c:'#1a4fff'},
+  {t:'Vasa Recta',          p:V(5.9,-2.1,0),    c:'#3d5cc4'},
+  {t:'Tip Henle',           p:V(1.9,-6.4,0),    c:'#18bfff'},
+].forEach(function(d){
+  const s=mkLabel(d.t,d.p,d.c);
+  root.add(s);
+  labelSprites.push(s);
+});
+
+// Interaction
+const ray=new THREE.Raycaster();
+const mp=new THREE.Vector2();
+const tipEl=document.getElementById('tip');
+let autoRot=true,showHL=true;
+let rotY=0,rotX=0.06,tRotY=0,tRotX=0.06;
+let dragging=false,px=0,py=0;
+let active=null;
+
+function doHL(key){
+  phongOnly.forEach(function(m){
+    if(showHL&&m.userData.partKey===key){
+      const hm=m.material.clone();
+      hm.emissive=new THREE.Color(DATA[key]?DATA[key].color:'#ffffff');
+      hm.emissiveIntensity=0.58;m.material=hm;
+    } else {
+      const orig=origMat.get(m);if(orig)m.material=orig;
+    }
+  });
+}
+
+function sel(key){
+  active=key;doHL(key);
+  document.querySelectorAll('.pi').forEach(function(e){e.classList.remove('active');});
+  const el=document.getElementById('pi-'+key);if(el)el.classList.add('active');
+  const sm={glom:'s1',bowman:'s1',prox:'s2',henle:'s3',distal:'s4',collect:'s5'};
+  document.querySelectorAll('.step').forEach(function(e){e.classList.remove('active');});
+  if(sm[key]){const se=document.getElementById(sm[key]);if(se)se.classList.add('active');}
+  showInfo(key);
+}
+
+function showInfo(key){
+  const d=DATA[key];if(!d)return;
+  document.getElementById('info-bar').style.background=d.color;
+  document.getElementById('info-name').textContent=d.name;
+  document.getElementById('info-latin').textContent=d.latin;
+  document.getElementById('info-desc').textContent=d.desc;
+  document.getElementById('info-kv').innerHTML=Object.entries(d.kv).map(function(e){
+    return'<div class="kv"><span class="k">'+e[0]+'</span><span class="v">'+e[1]+'</span></div>';
+  }).join('');
+  const PBM={filter:'<span class="pb pb-f">● Filtrasi</span>',reabs:'<span class="pb pb-r">● Reabsorpsi</span>',
+    secret:'<span class="pb pb-s">● Sekresi</span>',osmotic:'<span class="pb pb-o">● Osmotik</span>',hormone:'<span class="pb pb-h">● Hormonal</span>'};
+  const ph=d.proc.map(function(p){return PBM[p]||'';}).join('');
+  document.getElementById('info-proc').innerHTML=ph?'<div class="proc-ttl">Proses</div>'+ph:'';
+}
+
+// Mouse
+canvas.addEventListener('mousedown',function(e){dragging=false;px=e.clientX;py=e.clientY;});
+canvas.addEventListener('mousemove',function(e){
+  const dx=e.clientX-px,dy=e.clientY-py;
+  if(e.buttons&1){
+    if(Math.abs(dx)+Math.abs(dy)>3)dragging=true;
+    tRotY+=dx*0.010;tRotX=Math.max(-0.75,Math.min(0.75,tRotX+dy*0.008));
+    autoRot=false;document.getElementById('bt-rot').classList.remove('on');
+    px=e.clientX;py=e.clientY;
+  }
+  const r=canvas.getBoundingClientRect();
+  mp.x=((e.clientX-r.left)/r.width)*2-1;
+  mp.y=-((e.clientY-r.top)/r.height)*2+1;
+  ray.setFromCamera(mp,camera);
+  const hits=ray.intersectObjects(clickables,false);
+  if(hits.length){
+    const d=DATA[hits[0].object.userData.partKey];
+    if(d){tipEl.style.display='block';tipEl.style.left=(e.clientX+16)+'px';tipEl.style.top=(e.clientY-10)+'px';tipEl.textContent=d.name;canvas.style.cursor='pointer';}
+  } else {tipEl.style.display='none';canvas.style.cursor='grab';}
+});
+canvas.addEventListener('mouseup',function(e){
+  if(!dragging){
+    const r=canvas.getBoundingClientRect();
+    mp.x=((e.clientX-r.left)/r.width)*2-1;mp.y=-((e.clientY-r.top)/r.height)*2+1;
+    ray.setFromCamera(mp,camera);
+    const hits=ray.intersectObjects(clickables,false);
+    if(hits.length)sel(hits[0].object.userData.partKey);
+  }
+});
+canvas.addEventListener('mouseleave',function(){tipEl.style.display='none';});
+canvas.addEventListener('wheel',function(e){
+  camera.position.z=Math.max(8,Math.min(34,camera.position.z+e.deltaY*0.016));
+  e.preventDefault();
+},{passive:false});
+
+let tx=null,ty=null,tdrag=false;
+canvas.addEventListener('touchstart',function(e){if(e.touches.length===1){tx=e.touches[0].clientX;ty=e.touches[0].clientY;tdrag=false;}},{passive:true});
+canvas.addEventListener('touchmove',function(e){
+  if(tx===null||ty===null||e.touches.length!==1)return;
+  const dx=e.touches[0].clientX-tx,dy=e.touches[0].clientY-ty;
+  if(Math.abs(dx)+Math.abs(dy)>4)tdrag=true;
+  tRotY+=dx*0.012;tRotX=Math.max(-0.75,Math.min(0.75,tRotX+dy*0.009));
+  autoRot=false;tx=e.touches[0].clientX;ty=e.touches[0].clientY;
+  e.preventDefault();
+},{passive:false});
+canvas.addEventListener('touchend',function(e){
+  if(!tdrag&&tx!==null&&ty!==null){
+    const r=canvas.getBoundingClientRect();
+    mp.x=((tx-r.left)/r.width)*2-1;mp.y=-((ty-r.top)/r.height)*2+1;
+    ray.setFromCamera(mp,camera);
+    const hits=ray.intersectObjects(clickables,false);
+    if(hits.length)sel(hits[0].object.userData.partKey);
+  }
+  tx=null;ty=null;
+},{passive:true});
+
+function setView(v){
+  autoRot=false;document.getElementById('bt-rot').classList.remove('on');
+  if(v==='default'){tRotY=0;tRotX=0.06;camera.position.z=25;}
+  else if(v==='front'){tRotY=0;tRotX=0;camera.position.z=25;}
+  else if(v==='top'){tRotY=0;tRotX=-Math.PI/2.1;camera.position.z=25;}
+  else if(v==='side'){tRotY=Math.PI/2;tRotX=0;camera.position.z=25;}
+}
+function togOpt(t,btn){
+  const on=btn.classList.toggle('on');
+  if(t==='rot')autoRot=on;
+  else if(t==='lbl')labelSprites.forEach(function(s){s.visible=on;});
+  else if(t==='flow'){flowG.visible=on;bloodG.visible=on;}
+  else if(t==='hl'){
+    showHL=on;
+    if(!on){phongOnly.forEach(function(m){const orig=origMat.get(m);if(orig)m.material=orig;});}
+    else if(active)doHL(active);
+  }
+}
+
+// Animation loop
+const clk=new THREE.Clock();
+let loaded=false;
+const MSGS=['Menginisialisasi Three.js r128...','Menyusun bundel kapiler glomerulus (Fibonacci)...','Membangun 4 segmen Lengkung Henle...','Membuat aliran filtrat & vasa recta counter-current...','Mengatur gradien cahaya & zona anatomi...','Selesai! ✓'];
+
+(function loop(){
+  requestAnimationFrame(loop);
+  const t=clk.getElapsedTime();
+  if(!loaded){
+    document.getElementById('lb').style.width=Math.min(100,t/2.6*100)+'%';
+    document.getElementById('ld-msg').textContent=MSGS[Math.min(Math.floor(t/0.52),MSGS.length-1)];
+    if(t>2.6){
+      loaded=true;
+      const ldEl=document.getElementById('ld');ldEl.style.opacity='0';
+      setTimeout(function(){ldEl.style.display='none';},700);
+      sel('glom');
+    }
+  }
+  if(autoRot)tRotY+=0.0025;
+  rotY+=(tRotY-rotY)*0.05;rotX+=(tRotX-rotX)*0.05;
+  root.rotation.y=rotY;root.rotation.x=rotX;
+  flowG.children.forEach(function(p){p.userData.t=(p.userData.t+p.userData.spd)%1;p.position.copy(p.userData.curve.getPoint(p.userData.t));});
+  bloodG.children.forEach(function(p){p.userData.t=(p.userData.t+p.userData.spd)%1;p.position.copy(p.userData.curve.getPoint(p.userData.t));});
+  if(glomGroup){const pulse=1.0+0.055*Math.sin(t*6.28);glomGroup.scale.setScalar(pulse);}
+  ptR.intensity=0.82+0.22*Math.sin(t*2.2);ptB.intensity=0.54+0.16*Math.sin(t*1.7+1.2);
+  renderer.render(scene,camera);
+})();
+</script>
+</body>
+</html>
